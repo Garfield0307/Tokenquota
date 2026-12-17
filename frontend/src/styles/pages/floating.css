@@ -1,0 +1,125 @@
+html,
+body {
+  margin: 0;
+  width: 96px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.floating-body {
+  width: 96px;
+  min-height: 36px;
+  font-family: var(--font-body);
+  color: var(--text);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.floating-window {
+  width: 96px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-soft);
+  cursor: grab;
+  touch-action: none;
+  box-sizing: border-box;
+}
+
+[data-theme="light"] .floating-window {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(30, 50, 80, 0.14);
+}
+
+.floating-window:active {
+  cursor: grabbing;
+}
+
+.floating-window__rows {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.floating-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  line-height: 1.2;
+}
+
+.floating-row__currency,
+.floating-row__label {
+  flex: 0 0 auto;
+  color: var(--text-3);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.floating-window__rows--quota {
+  gap: 4px;
+}
+
+.floating-row--quota {
+  gap: 5px;
+  align-items: center;
+}
+
+.floating-row--quota .floating-row__amount {
+  font-size: 11px;
+}
+
+.floating-row__amount {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.floating-row__amount.is-long {
+  font-size: 10.5px;
+  letter-spacing: -0.03em;
+}
+
+.floating-row__amount.is-xlong {
+  font-size: 9px;
+  letter-spacing: -0.03em;
+}
+
+.floating-row__amount.is-xxlong {
+  font-size: 8px;
+  letter-spacing: -0.03em;
+}
+
+.floating-row__amount.is-tiny {
+  font-size: 7px;
+  letter-spacing: -0.03em;
+}
+
+.floating-row__amount.is-micro {
+  font-size: 6px;
+  letter-spacing: -0.02em;
+}
+
+.floating-window__placeholder {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 9.5px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}

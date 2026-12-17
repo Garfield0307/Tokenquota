@@ -1,0 +1,38 @@
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeleton__line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--border-soft) 0%,
+    var(--border) 50%,
+    var(--border-soft) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-scan 1.5s ease-in-out infinite;
+}
+
+.skeleton__line--title {
+  height: 18px;
+  width: 45%;
+}
+
+.skeleton__line:nth-child(3n) {
+  width: 80%;
+}
+
+@keyframes skeleton-scan {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

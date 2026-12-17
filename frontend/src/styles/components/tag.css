@@ -1,0 +1,71 @@
+.tag-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.tag--normal,
+.tag--success {
+  color: var(--success);
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.tag--refreshing {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.tag--update-failed,
+.tag--never-success,
+.tag--credential-error,
+.tag--danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.tag--balance-unavailable,
+.tag--warning {
+  color: var(--warning);
+  border-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.tag--disabled,
+.tag--neutral {
+  color: var(--text-3);
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.tag--stale {
+  color: var(--warning);
+  border-style: dashed;
+  border-color: var(--warning);
+  background: transparent;
+}
+
+.tag--info {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}

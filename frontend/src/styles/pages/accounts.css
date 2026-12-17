@@ -1,0 +1,103 @@
+.accounts-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.accounts-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+}
+
+.accounts-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.accounts-table th {
+  text-align: left;
+  padding: 12px 16px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.accounts-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+
+.accounts-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.accounts-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.accounts-table tbody tr.is-disabled {
+  opacity: 0.62;
+}
+
+.accounts-table tbody tr.is-highlighted {
+  background: var(--primary-soft);
+}
+
+.cell-name {
+  max-width: 220px;
+}
+
+.cell-name__text {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell-mono {
+  font-family: var(--font-mono);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.cell-time {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.accounts-footer {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.accounts-table__platform {
+  display: block;
+  color: var(--text);
+}
+
+.accounts-table__mode {
+  display: block;
+  color: var(--text-3);
+  font-size: 11px;
+}

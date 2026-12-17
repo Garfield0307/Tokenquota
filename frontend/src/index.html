@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'">
+  <title>TokenQuota</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components/button.css">
+  <link rel="stylesheet" href="styles/components/field.css">
+  <link rel="stylesheet" href="styles/components/tag.css">
+  <link rel="stylesheet" href="styles/components/modal.css">
+  <link rel="stylesheet" href="styles/components/toast.css">
+  <link rel="stylesheet" href="styles/components/empty-state.css">
+  <link rel="stylesheet" href="styles/components/skeleton.css">
+  <link rel="stylesheet" href="styles/components/chart.css">
+  <link rel="stylesheet" href="styles/components/quota.css">
+  <link rel="stylesheet" href="styles/pages/onboarding.css">
+  <link rel="stylesheet" href="styles/pages/dashboard.css">
+  <link rel="stylesheet" href="styles/pages/detail.css">
+  <link rel="stylesheet" href="styles/pages/accounts.css">
+  <link rel="stylesheet" href="styles/pages/settings.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="titlebar" data-titlebar>
+      <span class="titlebar__brand">
+        <span class="titlebar__mark" aria-hidden="true"></span>
+        TokenQuota
+      </span>
+      <nav class="titlebar__nav" data-nav aria-label="主导航">
+        <button type="button" class="titlebar__nav-item" data-route="dashboard">总览</button>
+        <button type="button" class="titlebar__nav-item" data-route="accounts">账号管理</button>
+        <button type="button" class="titlebar__nav-item" data-route="settings">设置</button>
+      </nav>
+      <div class="titlebar__spacer"></div>
+      <div class="titlebar__controls">
+        <button type="button" class="titlebar__button" data-window-action="minimize" aria-label="最小化">—</button>
+        <button type="button" class="titlebar__button" data-window-action="maximize" aria-label="最大化">□</button>
+        <button type="button" class="titlebar__button titlebar__button--close" data-window-action="close" aria-label="关闭">×</button>
+      </div>
+    </header>
+    <div class="app-banner" data-sync-banner hidden></div>
+    <main id="view-root" class="view-root"></main>
+  </div>
+  <div data-toast-root></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

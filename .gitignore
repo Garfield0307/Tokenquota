@@ -1,0 +1,47 @@
+# Python / backend
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+backend/dist/
+backend/build/
+backend/test-results/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Node / Electron / frontend
+node_modules/
+frontend/dist/
+frontend/out/
+frontend/release/
+TESTSETUP/
+
+# TokenQuota runtime data
+*.db
+*.db-wal
+*.db-shm
+logs/
+backups/
+tokenquota-*.corrupt*
+*.diagnostics.zip
+diagnostics*.zip
+
+# Secrets / local config
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Test artifacts
+test/e2e/test-results/
+test/e2e/playwright-report/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

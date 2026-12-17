@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TokenQuota · 桌面端高保真原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="desktop">
+    <div class="desktop-aurora aurora-a" aria-hidden="true"></div>
+    <div class="desktop-aurora aurora-b" aria-hidden="true"></div>
+    <div class="desktop-grid" aria-hidden="true"></div>
+    <div class="desktop-stars" aria-hidden="true"></div>
+
+    <div class="app-window" id="appWindow" data-width="1280">
+      <header class="titlebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="22" height="22">
+              <path d="M16 3.5 27 9.5v13L16 28.5 5 22.5v-13L16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M11 12.5h10M16 12.5v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="16" cy="16" r="2.2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-name">TokenQuota</span>
+          <span class="brand-badge">V1</span>
+        </div>
+
+        <nav class="main-nav" id="mainNav" aria-label="主导航">
+          <button class="nav-tab is-active" data-view="dashboard">总览</button>
+          <button class="nav-tab" data-view="accounts">账号管理</button>
+          <button class="nav-tab" data-view="settings">设置</button>
+        </nav>
+
+        <div class="titlebar-actions">
+          <button class="icon-btn" id="themeToggleBtn" title="切换主题" aria-label="切换主题"></button>
+          <button class="demo-trigger" id="demoMenuBtn" aria-haspopup="true" aria-expanded="false">演示</button>
+          <div class="window-controls" aria-label="窗口控制">
+            <button class="window-btn" id="minimizeBtn" title="最小化" aria-label="最小化">—</button>
+            <button class="window-btn" id="maximizeBtn" title="最大化" aria-label="最大化">□</button>
+            <button class="window-btn window-close" id="closeBtn" title="关闭" aria-label="关闭">×</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main" id="appMain">
+        <!-- 首次启动引导 -->
+        <section class="view view-onboarding" id="view-onboarding" data-view-panel="onboarding">
+          <div class="onboarding-inner">
+            <div class="onboarding-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" width="64" height="64">
+                <path d="M16 3.5 27 9.5v13L16 28.5 5 22.5v-13L16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M11 12.5h10M16 12.5v9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="16" cy="16" r="2.1" fill="currentColor"/>
+              </svg>
+            </div>
+            <h1 class="onboarding-title">TokenQuota</h1>
+            <p class="onboarding-subtitle">大模型余额管家</p>
+            <div class="data-stream" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="onboarding-copy">一屏掌握所有 DeepSeek 账号余额，异常、低余额与趋势尽在掌握。</p>
+            <button class="btn btn-primary btn-lg" id="onboardingAddBtn">
+              <span class="btn-icon" data-icon="plus"></span>添加第一个账号
+            </button>
+            <p class="security-note"><span data-icon="shield"></span>仅本地存储 · DPAPI 加密保护 · 不上传任何数据</p>
+          </div>
+        </section>
+
+        <!-- 主界面 -->
+        <section class="view view-dashboard" id="view-dashboard" data-view-panel="dashboard">
+          <section class="summary-panel" aria-label="余额汇总">
+            <div class="summary-glow" aria-hidden="true"></div>
+            <div class="summary-top">
+              <div class="summary-label">余额总览</div>
+              <div class="summary-live" id="summaryLive"><span class="live-dot"></span><span id="summaryLiveText">数据已同步</span></div>
+            </div>
+            <div class="summary-grid">
+              <div class="summary-currencies" id="summaryCurrencies"></div>
+              <div class="summary-stats" id="summaryStats"></div>
+              <div class="summary-actions">
+                <button class="btn btn-primary" id="globalRefreshBtn">
+                  <span class="btn-icon" data-icon="refresh"></span><span class="btn-label">刷新全部</span>
+                </button>
+                <button class="btn btn-ghost" id="dashboardAccountsBtn">
+                  <span class="btn-icon" data-icon="users"></span>账号管理
+                </button>
+                <div class="summary-updated" id="summaryUpdated"></div>
+              </div>
+            </div>
+            <div class="summary-progress" id="summaryProgress" hidden>
+              <div class="progress-track"><div class="progress-fill" id="summaryProgressFill"></div></div>
+              <div class="progress-text" id="summaryProgressText">刷新中 0/0</div>
+            </div>
+          </section>
+
+          <div class="section-head">
+            <div>
+              <h2>账号总览</h2>
+              <p class="section-sub">按创建时间倒序 · 点击卡片查看详情</p>
+            </div>
+            <div class="section-legend" id="sectionLegend"></div>
+          </div>
+
+          <div class="card-grid" id="accountGrid"></div>
+        </section>
+
+        <!-- 账号详情 -->
+        <section class="view view-detail" id="view-detail" data-view-panel="detail">
+          <button class="back-btn" id="detailBackBtn"><span data-icon="chevron-left"></span>返回总览</button>
+          <header class="detail-head" id="detailHead"></header>
+          <section class="detail-balance panel" id="detailBalance"></section>
+          <section class="trend-panel panel">
+            <div class="trend-toolbar">
+              <div>
+                <div class="panel-kicker">余额趋势</div>
+                <h3 class="panel-title">历史余额变化</h3>
+              </div>
+              <div class="trend-controls">
+                <div class="segmented" id="currencyTabs" aria-label="币种切换"></div>
+                <div class="segmented" id="rangeTabs" aria-label="时间范围切换">
+                  <button data-range="7">7天</button>
+                  <button data-range="30">30天</button>
+                  <button data-range="90">90天</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chartWrap">
+              <svg class="trend-chart" id="trendChart" viewBox="0 0 1000 300" preserveAspectRatio="none" role="img" aria-label="余额趋势图"></svg>
+              <div class="chart-tooltip" id="chartTooltip" hidden></div>
+              <div class="chart-empty" id="chartEmpty" hidden>
+                <span data-icon="chart"></span>
+                <p>所选时间范围内暂无历史数据</p>
+              </div>
+              <div class="chart-hint">悬停查看时间、总余额、充值与赠送</div>
+            </div>
+          </section>
+          <div class="detail-actions">
+            <button class="btn btn-primary" id="detailRefreshBtn"><span data-icon="refresh"></span>刷新该账号</button>
+            <button class="btn btn-ghost" id="detailManageBtn"><span data-icon="settings"></span>管理账号</button>
+          </div>
+        </section>
+
+        <!-- 账号管理 -->
+        <section class="view view-accounts" id="view-accounts" data-view-panel="accounts">
+          <div class="page-head">
+            <div>
+              <h2>账号管理</h2>
+              <p class="section-sub">账号全生命周期管理 · 本地加密存储</p>
+            </div>
+            <button class="btn btn-primary" id="addAccountBtn"><span data-icon="plus"></span>添加账号</button>
+          </div>
+          <div class="table-wrap panel">
+            <table class="account-table">
+              <thead>
+                <tr>
+                  <th>备注名</th>
+                  <th>平台</th>
+                  <th>脱敏 Key</th>
+                  <th>状态</th>
+                  <th>创建时间</th>
+                  <th class="th-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="accountsTbody"></tbody>
+            </table>
+            <div class="table-empty" id="accountsEmpty" hidden>暂无账号，添加第一个账号开始使用。</div>
+          </div>
+          <div class="quota-note" id="quotaNote"></div>
+        </section>
+
+        <!-- 设置 -->
+        <section class="view view-settings" id="view-settings" data-view-panel="settings">
+          <aside class="settings-nav" id="settingsNav" aria-label="设置分区">
+            <button class="settings-nav-item is-active" data-section="general"><span data-icon="sliders"></span>常规</button>
+            <button class="settings-nav-item" data-section="notifications"><span data-icon="bell"></span>通知</button>
+            <button class="settings-nav-item" data-section="appearance"><span data-icon="sun"></span>外观</button>
+            <button class="settings-nav-item" data-section="floating"><span data-icon="window"></span>悬浮窗</button>
+            <button class="settings-nav-item" data-section="data"><span data-icon="database"></span>数据</button>
+            <button class="settings-nav-item" data-section="diagnostics"><span data-icon="file-text"></span>诊断</button>
+            <button class="settings-nav-item" data-section="about"><span data-icon="info"></span>关于</button>
+          </aside>
+
+          <div class="settings-content" id="settingsContent">
+            <section class="settings-section is-active" data-section="general">
+              <div class="settings-heading"><h2>常规</h2><p>刷新节奏、启动行为与网络代理。</p></div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">刷新间隔</div><div class="setting-desc">控制自动刷新频率，范围 1–60 分钟。</div></div>
+                  <div class="setting-control"><div class="number-field"><input id="refreshIntervalInput" type="number" min="1" max="60" step="1" value="30" aria-label="刷新间隔"><span>分钟</span></div></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">开机自启</div><div class="setting-desc">登录 Windows 后自动启动应用。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="false" data-setting="autoStart"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row" id="startMinimizedRow">
+                  <div class="setting-copy"><div class="setting-label">启动时最小化到托盘</div><div class="setting-desc">仅在开机自启开启时生效；手动启动仍显示主窗口。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="startMinimized"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">关闭主窗口时最小化到托盘</div><div class="setting-desc">关闭窗口后刷新、提醒与悬浮窗继续运行。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="closeToTray"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row is-readonly">
+                  <div class="setting-copy"><div class="setting-label">网络代理</div><div class="setting-desc">网络请求跟随 Windows 系统代理，V1 不提供应用内自定义代理。</div></div>
+                  <div class="setting-control"><span class="readonly-pill">跟随系统代理</span></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-section="notifications">
+              <div class="settings-heading"><h2>通知</h2><p>控制提醒类型、阈值与系统权限提示。</p></div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">通知总开关</div><div class="setting-desc">关闭后不发送任何 Windows 系统通知。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="notifMaster"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">低余额提醒</div><div class="setting-desc">余额低于币种阈值时提醒。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="notifLowBalance"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">余额不足提醒</div><div class="setting-desc">账户不可用（is_available=false）时提醒。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="notifUnavailable"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">查询失败提醒</div><div class="setting-desc">401 立即提醒；网络、响应异常、权限/限流连续 3 次后提醒。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="notifFailure"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">凭证异常提醒</div><div class="setting-desc">密文无法解密时立即提醒。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="notifCredential"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">低余额阈值</div><div class="setting-desc">按币种设置；0 表示关闭该币种提醒。V1 仅支持 CNY/USD。</div></div>
+                  <div class="setting-control threshold-group">
+                    <label class="threshold-field"><span>CNY</span><input id="cnyThresholdInput" type="number" min="0" step="0.01" value="10"></label>
+                    <label class="threshold-field"><span>USD</span><input id="usdThresholdInput" type="number" min="0" step="0.01" value="0"></label>
+                  </div>
+                </div>
+              </div>
+              <div class="settings-tip">
+                <span data-icon="bell"></span>
+                <div><strong>未收到通知？</strong><p>请检查 Windows 通知权限与勿扰模式。系统限制由操作系统控制，应用不会绕过。</p></div>
+                <button class="btn btn-ghost btn-sm" id="openNotifSettingsBtn">打开系统通知设置</button>
+              </div>
+            </section>
+
+            <section class="settings-section" data-section="appearance">
+              <div class="settings-heading"><h2>外观</h2><p>主题与界面语言。</p></div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">主题</div><div class="setting-desc">修改后立即生效，主界面、图表与悬浮窗同步切换。</div></div>
+                  <div class="setting-control theme-choice" id="themeChoice">
+                    <button data-theme-choice="system"><span data-icon="monitor"></span>跟随系统</button>
+                    <button data-theme-choice="dark"><span data-icon="moon"></span>深色</button>
+                    <button data-theme-choice="light"><span data-icon="sun"></span>浅色</button>
+                  </div>
+                </div>
+                <div class="setting-row is-readonly">
+                  <div class="setting-copy"><div class="setting-label">语言</div><div class="setting-desc">V1 仅提供简体中文界面。</div></div>
+                  <div class="setting-control"><span class="readonly-pill">简体中文</span></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-section="floating">
+              <div class="settings-heading"><h2>悬浮窗</h2><p>桌面常驻余额小窗。</p></div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">显示悬浮窗</div><div class="setting-desc">双击悬浮窗可打开主界面；状态会跨启动保留。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="true" data-setting="floatingVisible"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">显示账户</div><div class="setting-desc">自动优先选择有最新快照的可用账号；指定账号不可用时回退自动。</div></div>
+                  <div class="setting-control"><select id="floatingAccountSelect" class="select"></select></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">重置悬浮窗位置</div><div class="setting-desc">恢复到主显示器右下角默认位置。</div></div>
+                  <div class="setting-control"><button class="btn btn-ghost btn-sm" id="resetFloatingPosBtn">重置位置</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-section="data">
+              <div class="settings-heading"><h2>数据</h2><p>本地数据目录与数据管理。</p></div>
+              <div class="settings-card">
+                <div class="setting-row is-readonly">
+                  <div class="setting-copy"><div class="setting-label">数据目录</div><div class="setting-desc">数据固定存放在当前 Windows 用户目录，V1 不支持自定义路径。</div></div>
+                  <div class="setting-control"><code class="path-pill">%LOCALAPPDATA%\TokenQuota</code></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">打开数据目录</div><div class="setting-desc">备份或排查问题时使用。</div></div>
+                  <div class="setting-control"><button class="btn btn-ghost btn-sm" id="openDataDirBtn"><span data-icon="folder"></span>打开目录</button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">恢复默认设置</div><div class="setting-desc">重置所有设置项，不影响账号与余额历史。</div></div>
+                  <div class="setting-control"><button class="btn btn-ghost btn-sm" id="restoreDefaultsBtn">恢复默认</button></div>
+                </div>
+                <div class="setting-row is-danger">
+                  <div class="setting-copy"><div class="setting-label">清除本地数据</div><div class="setting-desc">删除全部账号、凭证、余额历史、设置、备份与本地日志，不可恢复。</div></div>
+                  <div class="setting-control"><button class="btn btn-danger btn-sm" id="clearDataBtn">清除数据</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-section="diagnostics">
+              <div class="settings-heading"><h2>诊断</h2><p>日志与排障工具。</p></div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">详细日志</div><div class="setting-desc">开启后记录 DEBUG 日志，仅建议排障时开启；不会改变脱敏规则。</div></div>
+                  <div class="setting-control"><button class="switch" role="switch" aria-checked="false" data-setting="detailedLog"><span class="switch-knob"></span></button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">打开日志目录</div><div class="setting-desc">查看本地运行日志与崩溃记录。</div></div>
+                  <div class="setting-control"><button class="btn btn-ghost btn-sm" id="openLogDirBtn"><span data-icon="folder"></span>打开目录</button></div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-copy"><div class="setting-label">导出诊断包</div><div class="setting-desc">包含日志与基础环境信息，不含账号、余额、Key 与数据库文件。</div></div>
+                  <div class="setting-control"><button class="btn btn-ghost btn-sm" id="exportDiagnosticsBtn"><span data-icon="download"></span>导出诊断包</button></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-section" data-section="about">
+              <div class="settings-heading"><h2>关于</h2><p>应用信息。</p></div>
+              <div class="about-card panel">
+                <div class="about-mark">
+                  <svg viewBox="0 0 32 32" width="44" height="44">
+                    <path d="M16 3.5 27 9.5v13L16 28.5 5 22.5v-13L16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                    <path d="M11 12.5h10M16 12.5v9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    <circle cx="16" cy="16" r="2.1" fill="currentColor"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3>TokenQuota</h3>
+                  <p>大模型余额管家 · Windows 桌面端</p>
+                  <div class="about-meta">
+                    <span>版本 v1.0.0</span>
+                    <span>数据仅存本机</span>
+                    <span>DPAPI 加密</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <div class="status-left"><span class="status-dot"></span><span id="statusText">本地存储 · 数据已加密</span></div>
+        <div class="status-right">
+          <span id="statusInterval">刷新间隔 30 分钟</span>
+          <span class="status-sep">·</span>
+          <span id="statusClock"></span>
+          <span class="status-sep">·</span>
+          <span>TokenQuota v1.0.0</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- 桌面悬浮窗 -->
+    <div class="floating-window" id="floatingWindow" hidden>
+      <div class="floating-balances" id="floatingBalances"></div>
+    </div>
+
+    <!-- 系统托盘模拟 -->
+    <div class="tray-dock" id="trayDock">
+      <div class="tray-menu" id="trayMenu" hidden>
+        <button data-tray-action="show-main"><span data-icon="layout"></span>显示主界面</button>
+        <button data-tray-action="refresh-all"><span data-icon="refresh"></span>立即刷新</button>
+        <button data-tray-action="toggle-floating"><span data-icon="window"></span><span id="trayFloatingLabel">隐藏悬浮窗</span></button>
+        <button data-tray-action="settings"><span data-icon="settings"></span>设置</button>
+        <div class="tray-sep"></div>
+        <button data-tray-action="quit" class="tray-danger"><span data-icon="power"></span>退出</button>
+      </div>
+      <button class="tray-icon" id="trayIcon" title="TokenQuota 系统托盘" aria-label="系统托盘">
+        <svg viewBox="0 0 32 32" width="18" height="18">
+          <path d="M16 3.5 27 9.5v13L16 28.5 5 22.5v-13L16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M11 12.5h10M16 12.5v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <span class="tray-clock" id="trayClock"></span>
+    </div>
+
+    <div class="modal-root" id="modalRoot"></div>
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+    <!-- 演示控制 -->
+    <div class="demo-popover" id="demoPopover" hidden>
+      <div class="demo-head"><span>演示控制</span><button class="icon-btn" id="demoCloseBtn" aria-label="关闭">×</button></div>
+      <div class="demo-section">
+        <div class="demo-label">页面</div>
+        <div class="demo-grid">
+          <button data-demo-view="onboarding">首次引导</button>
+          <button data-demo-view="dashboard">主界面</button>
+          <button data-demo-view="detail">账号详情</button>
+          <button data-demo-view="accounts">账号管理</button>
+          <button data-demo-view="settings">设置</button>
+        </div>
+      </div>
+      <div class="demo-section">
+        <div class="demo-label">交互</div>
+        <div class="demo-grid">
+          <button data-demo-action="refresh">全局刷新</button>
+          <button data-demo-action="result">刷新结果</button>
+          <button data-demo-action="notification">通知示例</button>
+          <button data-demo-action="clear-confirm">清除确认</button>
+          <button data-demo-action="refreshing">刷新中状态</button>
+        </div>
+      </div>
+      <div class="demo-section">
+        <div class="demo-label">主题</div>
+        <div class="demo-grid demo-grid-3">
+          <button data-demo-theme="system">跟随系统</button>
+          <button data-demo-theme="dark">深色</button>
+          <button data-demo-theme="light">浅色</button>
+        </div>
+      </div>
+      <div class="demo-section">
+        <div class="demo-label">窗口宽度</div>
+        <div class="demo-grid demo-grid-3">
+          <button data-demo-width="1280">1280</button>
+          <button data-demo-width="1024">1024</button>
+          <button data-demo-width="max">最大化</button>
+        </div>
+      </div>
+      <div class="demo-section demo-footer">
+        <button data-demo-action="toggle-floating">显示/隐藏悬浮窗</button>
+        <button data-demo-action="reset" class="danger-text">重置演示数据</button>
+      </div>
+    </div>
+
+    <div class="context-menu" id="floatContextMenu" hidden>
+      <button data-float-action="open-main">打开主界面</button>
+      <button data-float-action="hide-float">隐藏悬浮窗</button>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

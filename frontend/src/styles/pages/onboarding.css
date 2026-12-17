@@ -1,0 +1,159 @@
+.view--onboarding {
+  max-width: none;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onboarding {
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.onboarding__logo {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  border: 1px solid var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: 0 0 26px var(--primary-soft);
+}
+
+.onboarding__eyebrow {
+  margin: var(--space-2) 0 0;
+  color: var(--primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.onboarding__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.onboarding__subtitle {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.onboarding__illustration {
+  position: relative;
+  width: 200px;
+  height: 120px;
+  margin: var(--space-3) 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.onboarding__orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--primary);
+  opacity: 0.35;
+  animation: orbit-spin 14s linear infinite;
+}
+
+.onboarding__orbit--one {
+  width: 150px;
+  height: 150px;
+  left: 25px;
+  top: -15px;
+  border-style: dashed;
+}
+
+.onboarding__orbit--two {
+  width: 90px;
+  height: 90px;
+  left: 55px;
+  top: 15px;
+  border-color: var(--secondary);
+  animation-direction: reverse;
+  animation-duration: 10s;
+}
+
+.onboarding__beam {
+  position: absolute;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  opacity: 0.6;
+  animation: beam-slide 4s ease-in-out infinite;
+}
+
+.onboarding__beam--one {
+  width: 120px;
+  left: 40px;
+  top: 42px;
+}
+
+.onboarding__beam--two {
+  width: 80px;
+  left: 60px;
+  top: 64px;
+  animation-delay: 0.8s;
+  background: linear-gradient(90deg, transparent, var(--secondary), transparent);
+}
+
+.onboarding__beam--three {
+  width: 100px;
+  left: 50px;
+  top: 86px;
+  animation-delay: 1.6s;
+}
+
+.onboarding__description {
+  margin: 0;
+  max-width: 400px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.onboarding__actions {
+  margin-top: var(--space-2);
+}
+
+.onboarding__actions .btn {
+  width: 240px;
+  max-width: 100%;
+}
+
+.onboarding__security {
+  margin: var(--space-2) 0 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes beam-slide {
+  0%,
+  100% {
+    transform: translateX(-12px);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateX(12px);
+    opacity: 0.75;
+  }
+}

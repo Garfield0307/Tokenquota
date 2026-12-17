@@ -1,0 +1,70 @@
+const commonGlobals = {
+  Array: 'readonly',
+  Boolean: 'readonly',
+  Buffer: 'readonly',
+  Date: 'readonly',
+  Error: 'readonly',
+  JSON: 'readonly',
+  Map: 'readonly',
+  Math: 'readonly',
+  Node: 'readonly',
+  Number: 'readonly',
+  Object: 'readonly',
+  Promise: 'readonly',
+  Set: 'readonly',
+  String: 'readonly',
+  TypeError: 'readonly',
+  URL: 'readonly',
+  URLSearchParams: 'readonly',
+  __dirname: 'readonly',
+  clearInterval: 'readonly',
+  clearTimeout: 'readonly',
+  console: 'readonly',
+  encodeURIComponent: 'readonly',
+  module: 'readonly',
+  process: 'readonly',
+  require: 'readonly',
+  setImmediate: 'readonly',
+  setInterval: 'readonly',
+  setTimeout: 'readonly',
+};
+
+export default [
+  {
+    ignores: ['node_modules/**', 'dist/**', 'out/**', 'release/**'],
+  },
+  {
+    files: ['electron/**/*.js', 'tests/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'commonjs',
+      globals: commonGlobals,
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': 'error',
+    },
+  },
+  {
+    files: ['src/js/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: {
+        ...commonGlobals,
+        document: 'readonly',
+        Element: 'readonly',
+        getComputedStyle: 'readonly',
+        Intl: 'readonly',
+        navigator: 'readonly',
+        requestAnimationFrame: 'readonly',
+        ResizeObserver: 'readonly',
+        window: 'readonly',
+      },
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': 'error',
+    },
+  },
+];

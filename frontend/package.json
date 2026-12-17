@@ -1,0 +1,23 @@
+{
+  "name": "tokenquota-desktop",
+  "version": "0.2.0",
+  "private": true,
+  "description": "TokenQuota Windows desktop shell",
+  "main": "electron/main.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "electron .",
+    "start": "electron .",
+    "lint": "eslint .",
+    "test": "node --test",
+    "dist": "electron-builder --win --x64",
+    "dist:dir": "electron-builder --win --x64 --dir"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "eslint": "10.17.0"
+  }
+}

@@ -1,0 +1,140 @@
+.trend-chart {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+}
+
+.trend-chart__canvas {
+  width: 100%;
+  height: 280px;
+}
+
+.trend-chart__svg {
+  display: block;
+  width: 100%;
+  height: 280px;
+  overflow: visible;
+}
+
+.trend-chart__state {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.trend-chart__state-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.trend-chart__loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.trend-chart__message {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.trend-chart__grid {
+  stroke: var(--border-soft);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.trend-chart__axis-label {
+  fill: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.trend-chart__line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.trend-chart__area {
+  stroke: none;
+}
+
+.trend-chart__point {
+  fill: var(--primary);
+  stroke: var(--surface-raised);
+  stroke-width: 1.5;
+}
+
+.trend-chart__hover-line {
+  stroke: var(--text-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.trend-chart__hover-dot {
+  fill: var(--primary);
+  stroke: var(--surface-raised);
+  stroke-width: 2;
+}
+
+.trend-chart__overlay {
+  cursor: crosshair;
+}
+
+.chart-tooltip {
+  position: absolute;
+  z-index: 4;
+  min-width: 170px;
+  max-width: 230px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+  font-size: 12px;
+}
+
+.chart-tooltip__time {
+  margin: 0 0 6px;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chart-tooltip__rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 0;
+}
+
+.chart-tooltip__rows dt {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.chart-tooltip__rows dd {
+  margin: 0;
+  color: var(--text);
+  text-align: right;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
