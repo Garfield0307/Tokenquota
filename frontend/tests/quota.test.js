@@ -12,6 +12,9 @@ test('quota utilities compute remaining percent and floating labels', async () =
   assert.equal(quota.remainingPercent({ usedPercent: '150' }), 0);
   assert.equal(quota.remainingPercent({ remainingPercent: '12.00', usedPercent: '88.00' }), 12);
   assert.equal(quota.formatPercent(12.5), '12.5%');
+  assert.equal(quota.formatPercent('12.00'), '12%');
+  assert.equal(quota.formatPercent('84.19'), '84.19%');
+  assert.equal(quota.formatPercent('bad'), '--');
   assert.equal(quota.formatPercent(null), '--');
   assert.equal(quota.floatingQuotaLabel({ windowKey: '5h', windowLabel: '5 小时' }), '5H');
   assert.equal(quota.floatingQuotaLabel({ windowKey: 'weekly', windowLabel: '每周' }), '7D');

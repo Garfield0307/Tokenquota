@@ -31,10 +31,11 @@ export function remainingPercent(window) {
 }
 
 export function formatPercentNumber(value) {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
+  const parsed = parsePercent(value);
+  if (parsed === null) {
     return '--';
   }
-  const rounded = Math.round(value * 100) / 100;
+  const rounded = Math.round(parsed * 100) / 100;
   if (Number.isInteger(rounded)) {
     return String(rounded);
   }
