@@ -39,7 +39,7 @@ def main() -> None:
         env="test",
         session_token="seed-packaged",
         data_dir=data_dir,
-        app_version="0.2.0",
+        app_version="0.3.0",
     )
     outcome = bootstrap_database(config, SystemClock())
     if outcome.state != RuntimeState.OK:

@@ -55,7 +55,7 @@ MAINTENANCE_INTERVAL_SECONDS = 24 * 60 * 60
 def _default_shutdown_callback() -> None:
     try:
         os.kill(os.getpid(), signal.SIGINT)
-    except Exception:  # noqa: BLE001 - Electron will force terminate after timeout
+    except Exception:  # noqa: BLE001 - desktop shell will force terminate after timeout
         return
 
 

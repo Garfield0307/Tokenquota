@@ -4,6 +4,8 @@
 > 用户全局 `CLAUDE.md` 同时生效；若与本文件冲突，以用户当前明确指令为准。
 > 所有回答、文档、注释默认使用简体中文。
 
+> **0.3.0 桌面壳迁移说明（2026-12-20）**：桌面壳为 **Tauri 2 + Rust + 系统 WebView2**，源码位于 `desktop/src-tauri/`；业务前端 `frontend/src/` 由 Tauri 加载（`frontend/src/js/tauri-bridge.js` 提供 `window.tqDesktop`）。Electron 0.2.0 回滚壳、Electron 依赖、Electron E2E 与旧集成测试已在收尾阶段移除；下文旧条目中涉及 Electron 主进程/preload/electron-builder 的职责，当前实现对应为 Rust 模块 `desktop/src-tauri/src/{main,state,sidecar,api,floating,native_floating,windows,tray,system,system_events,notifications,logging}.rs`、桥接 `frontend/src/js/tauri-bridge.js`、打包 `scripts/package.ps1`（仅 Tauri）/`scripts/package-tauri.ps1`、配置 `desktop/src-tauri/tauri.conf.json`、安装模板 `desktop/src-tauri/nsis/`、打包冒烟 `test/integration/tauri_packaged_smoke.js`。所有数据、安全、接口、数据库与业务约束保持不变。
+
 ---
 
 ## 1. 项目概览
@@ -42,24 +44,24 @@
 
 | 项 | 初始提议 | 架构决策 | 说明 |
 |---|---|---|---|
-| 桌面壳 | 未指定 | **Electron**（补充） | 原生支持托盘、多窗口、悬浮窗、Windows 通知、单实例、开机自启、自定义标题栏、休眠唤醒事件、窗口记忆；可直接加载原生 HTML/CSS/JS 前端，避免引入额外 Rust 工具链。 |
-| 前端 | 基于原型开发 | **HTML5 + CSS + 原生 ES2022 模块**，基于 `原型图/prototype` 拆分完善；V1 不引入前端框架和打包器 | 原型为原生 HTML/CSS/JS，直接演进成本最低。若后续 UI 复杂度显著上升，再评估 Vue 3 + Vite。 |
-| 后端 | Python + FastAPI | **Python 3.12+ + FastAPI + Uvicorn + Pydantic v2** | 后端作为 Electron 启动的本地 sidecar 进程，仅监听 `127.0.0.1` 随机端口。 |
+| 桌面壳 | 未指定 | **Tauri 2 + Rust + 系统 WebView2**（0.3.0 起；Electron 0.2.0 已移除） | 体积大幅降低，原生悬浮窗（Win32+GDI+，96px，不占任务栏/Alt+Tab）、托盘、通知、单实例、自启、日志/系统事件由 Rust 实现；依赖系统 WebView2。 |
+| 前端 | 基于原型开发 | **HTML5 + CSS + 原生 ES2022 模块**，基于 `原型图/prototype` 拆分完善；V1 不引入前端框架和打包器 | 原型为原生 HTML/CSS/JS，直接演进成本最低；`frontend/src` 由 Tauri 加载，通过 `tauri-bridge.js` 暴露 `window.tqDesktop`。 |
+| 后端 | Python + FastAPI | **Python 3.12+ + FastAPI + Uvicorn + Pydantic v2** | 后端作为桌面壳启动的本地 sidecar 进程，仅监听 `127.0.0.1` 随机端口；生产固定 `tokenquota-backend.exe`。 |
 | 数据访问 | SQLite | **SQLite + SQLAlchemy 2.0 + Alembic** | SQLAlchemy 负责模型/会话，Alembic 负责结构版本与迁移；SQLite 特定 PRAGMA、在线备份、WAL 检查等用原生连接处理。 |
-| 依赖管理 | uv | **后端用 uv；前端 Electron 依赖用 npm** | `uv` 只管理 Python 依赖（`backend/pyproject.toml` + `uv.lock`）；前端使用 Node 20 LTS + npm（`frontend/package.json` + `package-lock.json`）。 |
-| 桌面框架 | 未指定 | Electron 版本在 `frontend/package.json` 中锁定 | 不随意升级主版本；Node 20 LTS 起步。 |
+| 依赖管理 | uv | **后端用 uv；桌面壳 Tauri CLI/前端用 npm** | `uv` 管理 Python（`backend/pyproject.toml` + `uv.lock`）；`desktop/package.json` 管理 `@tauri-apps/cli`，`frontend/package.json` 仅保留 ESLint 与前端测试脚本。 |
+| 桌面框架 | 未指定 | **Tauri 2.13.x（Rust）+ WebView2 Evergreen** | 锁定 Tauri/Cargo.lock 与 npm lock；升级需重跑 DPI/通知/安装升级验收。 |
 | 接口格式 | `{code, message, data}` | **保留统一包裹，同时保留语义化 HTTP 状态码**；补充 `request_id` 可选字段 | 不要一律返回 HTTP 200 再用业务码表示失败；失败用对应 4xx/5xx，`code` 为业务码。 |
-| 代码风格 | Python snake_case / JS camelCase / CSS BEM | 采纳并细化 | 见第 11 节；前端 API 边界做 snake_case ↔ camelCase 映射。 |
-| 目录结构 | 6 个文件夹 | 在原有基础上补充 `backend/app/`、`frontend/electron/`、`frontend/src/`、`scripts/`、`test/e2e/` 等 | 见第 4 节；不改变已有 `需求文档/`、`原型图/`、`开发文档/` 的顶层位置。 |
+| 代码风格 | Python snake_case / JS camelCase / CSS BEM | 采纳并细化 | 见第 11 节；前端 API 边界做 snake_case ↔ camelCase 映射；Rust 模块/函数使用 snake_case。 |
+| 目录结构 | 6 个文件夹 | 补充 `backend/app/`、`desktop/`（Tauri 2 桌面壳）、`frontend/src/`、`scripts/`、`test/integration/` 等 | 见第 4 节；不改变已有 `需求文档/`、`原型图/`、`开发文档/` 的顶层位置。 |
 
 **架构总览：**
 
 ```
-Electron 主进程 (frontend/electron)
-  ├─ 主窗口 / 悬浮窗 / 托盘 / 通知 / 单实例 / 开机自启 / 休眠唤醒
+Tauri 2 桌面壳 (desktop/src-tauri)
+  ├─ 主窗口（WebView2）/ 原生悬浮窗（Win32+GDI+）/ 托盘 / 通知 / 单实例 / 开机自启 / 系统事件
   ├─ 启动并守护 FastAPI sidecar（127.0.0.1 随机端口 + 会话 token）
-  ├─ IPC bridge（contextIsolation + preload）↔ 渲染进程
-  └─ 消费后端 SSE 事件 → 转发给渲染进程、触发系统通知
+  ├─ 桥接 frontend/src/js/tauri-bridge.js ↔ window.tqDesktop / Tauri commands
+  └─ 消费后端 SSE 事件 → 转发给渲染进程、触发系统通知、记录脱敏日志
 
 FastAPI 后端 (backend/app)
   ├─ API 路由（/api/v1/*）
@@ -69,23 +71,23 @@ FastAPI 后端 (backend/app)
   ├─ SQLite（WAL、外键、Alembic、在线备份）
   └─ DPAPI、日志、诊断包、系统代理
 
-渲染进程 (frontend/src)
+渲染端 (frontend/src)
   ├─ 主界面：总览 / 详情 / 账号管理 / 设置
-  ├─ 悬浮窗：floating.html（独立 BrowserWindow）
-  └─ 只通过 window.tqDesktop IPC 访问后端，不直接访问文件系统/数据库
+  ├─ 悬浮窗：由 Rust 原生 Win32 分层窗口绘制，不再使用 Web 悬浮窗页面
+  └─ 只通过 window.tqDesktop 桥接访问后端，不直接访问文件系统/数据库
 ```
 
 ---
 
 ## 3. 技术栈明细
 
-### 3.1 前端 / Electron
+### 3.1 前端 / Tauri 桌面壳
 
-- Electron（稳定版，锁定在 `frontend/package.json`）
-- 原生 HTML5 + CSS3 + ES2022 Modules
-- 无 React/Vue，无 Vite/Webpack；如需引入新依赖，先评估是否真的必要
+- 桌面壳：Tauri 2.13.x（Rust stable + MSVC Build Tools + Windows SDK + 系统 WebView2 Evergreen）
+- 业务前端：原生 HTML5 + CSS3 + ES2022 Modules；无 React/Vue，无 Vite/Webpack
+- 桥接：`frontend/src/js/tauri-bridge.js` 在 Tauri 环境注册 `window.tqDesktop`（仅在 `window.__TAURI__` 存在且未定义时生效）
 - 图表使用原生 SVG/Canvas 自绘，复用原型中的趋势图实现
-- 开发期 Electron 通过 `npm run dev` 启动；生产用 electron-builder 打包（NSIS 安装包 + 便携版，按需）
+- 开发：`cd desktop && npm run dev`（debug）；构建：`scripts/package.ps1`（Tauri，输出 NSIS + 便携 ZIP）
 - 应用 ID：`com.tokenquota.desktop`；产品名：`TokenQuota`
 
 ### 3.2 后端
@@ -119,11 +121,21 @@ DPAPI 使用 Windows `CryptProtectData` / `CryptUnprotectData`（`ctypes` 调用
 D:\tokenquota\
 ├─ CLAUDE.md                      # 本文件
 ├─ .gitignore                     # 忽略 .venv、node_modules、dist、数据库、日志、密钥等
-├─ README.md                      # 项目简介与快速开始（后续补充）
+├─ README.md                      # 项目简介、更新亮点与快速开始
 ├─ scripts\                       # 开发/构建/打包脚本（PowerShell 或 .sh）
 │  ├─ dev.ps1
 │  ├─ test.ps1
-│  └─ package.ps1
+│  ├─ package.ps1                 # Tauri 打包入口
+│  ├─ package-tauri.ps1           # Tauri 构建：后端 + 前端测试 + NSIS + 便携 ZIP
+│  └─ version-check.mjs
+├─ desktop\                       # Tauri 2 桌面壳
+│  ├─ package.json / package-lock.json
+│  └─ src-tauri\
+│     ├─ Cargo.toml / Cargo.lock / build.rs / tauri.conf.json
+│     ├─ capabilities\default.json
+│     ├─ icons\                   # 应用图标（由 frontend/build 图标生成）
+│     ├─ nsis\installer.nsi / installer-hooks.nsh  # 可移植安装模板与旧 Electron 残留清理
+│     └─ src\                     # main/state/sidecar/api/floating/native_floating/windows/tray/system/system_events/notifications/logging
 ├─ backend\                       # Python 后端，uv 管理
 │  ├─ pyproject.toml
 │  ├─ uv.lock
@@ -131,47 +143,37 @@ D:\tokenquota\
 │  ├─ alembic\versions\           # 迁移脚本
 │  ├─ app\
 │  │  ├─ main.py                  # FastAPI 应用工厂与路由挂载
-│  │  ├─ sidecar.py               # Electron 启动入口（解析参数/环境变量、启动 uvicorn）
+│  │  ├─ sidecar.py               # 桌面壳启动入口（解析参数/环境变量、启动 uvicorn）
 │  │  ├─ core\                    # 配置、异常、DPAPI、代理、日志、安全、时钟
 │  │  ├─ api\v1\                  # 路由：accounts / balances / refresh / settings / system / diagnostics / events
 │  │  ├─ schemas\                 # Pydantic 请求/响应模型
 │  │  ├─ models\                  # SQLAlchemy 模型
 │  │  ├─ repositories\            # 数据访问
 │  │  ├─ services\                # 业务逻辑：accounts / refresh / scheduler / notifications / settings / diagnostics / backup
-│  │  ├─ adapters\                # base.py / deepseek.py（M1）
+│  │  ├─ adapters\                # base.py / deepseek.py（M1）等平台适配器
 │  │  └─ db\                      # 引擎、会话、PRAGMA、初始化、迁移辅助
 │  └─ tests\                      # 后端单测/接口测试
-├─ frontend\                      # Electron + 渲染端，npm 管理
+├─ frontend\                      # 业务前端（由 Tauri 加载），npm 管理检查工具
 │  ├─ package.json
 │  ├─ package-lock.json
-│  ├─ electron\
-│  │  ├─ main.js                  # 应用入口、生命周期、单实例、窗口、托盘
-│  │  ├─ preload.js               # contextBridge: window.tqDesktop
-│  │  ├─ backendProcess.js        # 启动/健康检查/退出 FastAPI sidecar
-│  │  ├─ windows\                 # mainWindow.js / floatingWindow.js
-│  │  ├─ tray.js
-│  │  ├─ notifications.js
-│  │  ├─ ipc.js                   # IPC 通道白名单与参数校验
-│  │  └─ services\                # apiClient、events(SSE)、windowState、startup
 │  ├─ src\
 │  │  ├─ index.html               # 主窗口
-│  │  ├─ floating.html            # 悬浮窗
 │  │  ├─ styles\                  # tokens.css / base.css / components\ / pages\（BEM）
 │  │  ├─ js\
 │  │  │  ├─ main.js
-│  │  │  ├─ floating.js
-│  │  │  ├─ api.js                # 唯一后端调用边界（IPC → REST）
+│  │  │  ├─ tauri-bridge.js       # Tauri command ↔ window.tqDesktop 桥接
+│  │  │  ├─ api.js                # 唯一后端调用边界（桥接 → REST）
 │  │  │  ├─ store.js              # 简单状态存储/订阅
 │  │  │  ├─ views\                # dashboard / detail / accounts / settings
 │  │  │  ├─ components\           # card / modal / tag / toast / chart 等
 │  │  │  └─ utils\
 │  │  └─ assets\
-│  └─ tests\                      # 前端可选的单元/组件测试
+│  └─ tests\                      # 前端单元测试（含 Tauri 桥接测试）
 ├─ 需求文档\                      # 需求基线（user-stories.md + M1–M9 模块需求）
 ├─ 开发文档\                      # 接口文档.md、数据库设计.md、架构设计.md 等
 ├─ 原型图\                        # UI 规格说明书 + prototype\（设计参考，勿当生产代码）
-└─ test\                          # 跨系统 E2E / 集成测试（Playwright 等）
-   └─ e2e\
+└─ test\                          # 测试
+   └─ integration\                # Tauri 打包产物冒烟脚本与共享 seed/CDP 工具
 ```
 
 **目录约定：**
@@ -185,32 +187,34 @@ D:\tokenquota\
 
 ## 5. 运行时架构与进程模型
 
-### 5.1 Electron 主进程职责
+> 桌面壳为 Tauri 2：`main.rs` 初始化插件（single-instance/notification/dialog）、启动 `system_events` 隐式顶层窗口（接收电源/显示器/设置广播）与 `windows::startup`；`sidecar.rs` 负责启动/健康检查/优雅退出后端，`api.rs` 代理 API 并消费 SSE，`logging.rs` 将桌面/渲染日志脱敏后批量转发 `/api/v1/internal/logs`，`native_floating.rs` 以 Win32 分层窗口绘制原生悬浮窗（DPI/运行中切换/小工作区适配），`windows.rs` 负责主窗口/关闭/主题/显示器/单实例/自启/对话框与 shell。渲染端仅通过 `window.tqDesktop` 访问（Tauri command 白名单；CSP `connect-src ipc: http://ipc.localhost`）。
 
-- 单实例：`app.requestSingleInstanceLock()`；第二次启动聚焦已有主窗口。
+### 5.1 Tauri 桌面壳职责
+
+- 单实例：`tauri-plugin-single-instance`；第二次启动聚焦并显示已有主窗口。
 - 启动后端 sidecar：
   - 随机选择 `127.0.0.1` 空闲端口与 32 字节随机会话 token；
   - 通过环境变量传递 `TQ_PORT`、`TQ_SESSION_TOKEN`、`TQ_DATA_DIR`、`TQ_ENV`；
-  - 开发环境：`uv run python -m app.sidecar`；生产环境：打包后的 `tokenquota-backend.exe`；
+  - debug：`backend/.venv` 的 Python `-m app.sidecar`（可用 Mock）；release：固定资源目录的 `tokenquota-backend.exe`；
   - 等待 `/api/health` 返回成功（超时约 10 秒），失败时显示错误并退出，不让窗口空转。
-- 主窗口：默认 1280×800，最小 1024×700；无边框自定义标题栏；记忆大小/位置/最大化状态。
-- 悬浮窗：独立 `BrowserWindow`，无边框、固定宽度 96px、高度随币种自适应、始终置顶、skipTaskbar、不进 Alt+Tab、禁用缩放；通过后端 `/api/v1/floating` 获取显示账户数据；显示状态、位置、显示账户持久化。
-- 托盘：`Tray` + 原生菜单；双击显示主窗口；菜单项：显示主界面、立即刷新、显示/隐藏悬浮窗、设置、退出；退出前通过 IPC 让渲染进程弹确认。
-- 通知：消费后端 SSE `notification` 事件，调用 Electron `Notification`；点击后聚焦并跳转到对应账号详情；设置 AppUserModelID 与开始菜单快捷方式（electron-builder 负责）。
-- 系统集成：开机自启（`app.setLoginItemSettings`，仅当前用户）、休眠/唤醒（`powerMonitor` resume 通知后端补刷）、系统主题（`nativeTheme` / CSS `prefers-color-scheme`）、窗口状态、关闭到托盘。
-- 退出流程：停止 SSE → 通知后端优雅退出（≤3 秒）→ 关闭窗口 → 清理托盘 → 退出；超时再强制结束后端进程。
+- 主窗口：默认 1280×800；按当前显示器工作区动态计算最小尺寸（不小于设计约束），无边框自定义标题栏；记忆大小/位置/最大化状态；启动/恢复/DPI 变化时校验边界。
+- 悬浮窗：原生 Win32 分层窗口（`WS_POPUP`、`TOOLWINDOW|TOPMOST|LAYERED`，GDI+ 绘制），固定宽度 96px、高度随币种/配额行数自适应、始终置顶、不占任务栏、不进 Alt+Tab；DPI 取 `MonitorFromWindow + GetDpiForMonitor`，处理 `WM_DPICHANGED`/`WM_SETTINGCHANGE`/`WM_DISPLAYCHANGE`；通过 `/api/v1/floating` 获取数据，位置/显示状态持久化。
+- 托盘：`tray.rs` 5 项菜单（显示主界面、立即刷新、显示/隐藏悬浮窗、设置、退出）与双击显示主窗口；退出前通过渲染进程确认。
+- 通知：消费后端 SSE `notification` 事件，经 `tauri-plugin-notification` 展示 Windows Toast；点击后聚焦并跳转到对应账号详情；首版仅支持应用运行中点击 Toast。
+- 系统集成：开机自启（`HKCU\...\Run` 值 `TokenQuota`，仅当前用户，带 `--autostart`）、休眠/唤醒（`system_events.rs` 接收 `WM_POWERBROADCAST` 调 `/api/v1/system/wake`）、系统主题（`ThemeChanged` + `WM_SETTINGCHANGE`）、显示器变化重算、关闭到托盘。
+- 退出流程：刷新日志队列 → 停止 SSE → 通知后端优雅退出（≤3 秒）→ 关闭窗口 → 清理托盘 → 退出；超时再强制结束后端进程；重启通过新进程自身 `--restart-wait <ms>` 延迟启动。
 
-### 5.2 渲染进程与 IPC
+### 5.2 渲染进程与 Tauri 桥接
 
-- Electron 安全配置：`contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`、仅加载本地文件；禁用远程内容与未授权导航。
-- 渲染进程**不直接 fetch 后端**，只通过 preload 暴露的 `window.tqDesktop`：
-  - `api.get/post/patch/put/delete(path, body?)`：Electron 主进程携带 Bearer token 转发到 FastAPI，返回统一 `{code, message, data}`；
-  - `events.on(name, handler)` / `events.off(name, handler)`：主进程消费 SSE 后通过 IPC 转发；
+- 安全配置：仅加载本地打包资源；拒绝外部导航与新窗口；生产构建不启用 CDP 调试端口（`smoke-cdp` feature 默认关闭）；CSP `connect-src ipc: http://ipc.localhost`，禁止渲染进程直连网络。
+- 渲染进程**不直接 fetch 后端**，只通过 `tauri-bridge.js` 在 Tauri 环境注册的 `window.tqDesktop`：
+  - `api.get/post/patch/put/delete(path, body?)`：调用 `api_request`，由 Rust 携带 Bearer token 转发到 FastAPI，返回统一 `{code, message, data}`；
+  - `events.on(name, handler)` / `events.off(name, handler)`：Rust 消费 SSE 后发 `tq:event`/`tq:resync` 事件；
   - 窗口控制：`window.minimize()`、`window.toggleMaximize()`、`window.close()`；
-  - 悬浮窗：位置/右键菜单/双击打开主界面等由主进程处理；
-  - 系统：`app.quitConfirmed()`、`dialog.chooseSavePath()`、`shell.showItemInFolder()`；
-  - 主题：`theme.onSystemChange`（或直接依赖 CSS `prefers-color-scheme`）。
-- 主进程维护 IPC 通道白名单，所有参数做类型/长度校验；不把会话 token 暴露给渲染进程。
+  - 悬浮窗：位置/右键菜单/双击打开主界面等由 Rust 原生窗口处理；
+  - 系统：`app.quitConfirmed()`、`app.restart()`、`dialog.chooseSavePath()`、`shell.showItemInFolder()`；
+  - 主题：`theme.apply()`、`theme.onSystemChange()`。
+- Rust command 维护窗口身份与参数/路径/方法白名单；会话 token 只存在于 Rust 进程，不暴露给渲染进程。
 - 前端 `src/js/api.js` 是唯一 API 边界：负责将后端 snake_case 字段映射为前端 camelCase 对象，并将非 0 `code` 转为统一 `ApiError`。
 
 ### 5.3 后端职责
@@ -218,7 +222,7 @@ D:\tokenquota\
 - REST API + SSE 事件；仅监听 `127.0.0.1`，所有 `/api/*` 校验 `Authorization: Bearer <session_token>`。
 - 调度器（M3）：
   - 默认 30 分钟刷新（1–60 分钟可配）；全局并发 3；单账号串行；同账号最小间隔 30 秒；
-  - 启动 3 秒后首刷；休眠唤醒由 Electron `powerMonitor` 触发补刷；
+  - 启动 3 秒后首刷；休眠唤醒由桌面壳接收系统电源广播后调用 `/api/v1/system/wake` 触发补刷；
   - 仅网络异常与 5xx 重试 1 次（间隔 ≥30 秒）；401/403/429 及其他 4xx 不重试；
   - 失败保留上次成功数据；连续失败只统计自动刷新轮次；不自动禁用；
   - 每次成功写入快照；失败不写快照；刷新轮次 ID / 结束事件通过 SSE 推送。
@@ -229,17 +233,17 @@ D:\tokenquota\
 
 ### 5.4 模块与需求映射
 
-| 需求模块 | 后端位置 | 前端 / Electron 位置 |
+| 需求模块 | 后端位置 | 前端 / 桌面壳位置 |
 |---|---|---|
 | M1 平台适配 | `backend/app/adapters/` | 错误文案展示（`components/`、`views/`） |
 | M2 账户与凭证 | `services/accounts`、`core/dpapi.py` | `views/accounts`、账号弹窗 |
 | M3 余额采集与调度 | `services/scheduler`、`services/refresh` | 刷新交互、进度/结果展示 |
 | M4 数据存储 | `db/`、`repositories/`、`services/backup` | 数据目录/恢复默认/清除数据入口 |
 | M5 余额展示与统计 | 余额/趋势查询 API | `views/dashboard`、`views/detail`、`components/chart` |
-| M6 提醒通知 | `services/notifications` | Electron `notifications.js` + 设置页通知分区 |
-| M7 设置与系统集成 | `services/settings`、`api/v1/system` | `views/settings` + Electron 托盘/窗口/自启 |
-| M8 日志与诊断 | `core/logging.py`、`services/diagnostics` | 设置页诊断分区 + Electron 日志转发 |
-| M9 桌面悬浮窗 | `/api/v1/floating` | Electron `floatingWindow.js` + `floating.html`/`floating.js` |
+| M6 提醒通知 | `services/notifications` | `desktop/src-tauri/src/notifications.rs` + 设置页通知分区 |
+| M7 设置与系统集成 | `services/settings`、`api/v1/system` | `views/settings` + `desktop/src-tauri/src/{windows,tray,system}.rs` |
+| M8 日志与诊断 | `core/logging.py`、`services/diagnostics` | 设置页诊断分区 + `desktop/src-tauri/src/logging.rs` 日志转发 |
+| M9 桌面悬浮窗 | `/api/v1/floating` | `desktop/src-tauri/src/native_floating.rs` + 设置页悬浮窗分区 |
 
 ---
 
@@ -247,10 +251,10 @@ D:\tokenquota\
 
 ### 6.1 环境要求
 
-- Windows 10/11
+- Windows 10/11（Tauri 依赖系统 WebView2 Runtime）
 - Python 3.12+ 与 `uv`
 - Node.js 20 LTS（含 npm）
-- 可选：Playwright（E2E）
+- Rust stable + MSVC Build Tools 2022 C++ 桌面工作负载 + Windows SDK（Tauri 构建）
 
 ### 6.2 后端
 
@@ -261,19 +265,20 @@ uv run pytest
 uv run ruff check .
 uv run ruff format .
 uv run mypy app
-# 单独调试 API（Electron 未启动时）
+# 单独调试 API（桌面壳未启动时）
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8765
 ```
 
-Electron 开发模式下会自动启动后端 sidecar；后端也可以独立运行用于测试/接口调试，但需提供 `TQ_SESSION_TOKEN`、`TQ_DATA_DIR` 等环境变量。
+桌面壳（Tauri debug）会自动启动后端 sidecar；后端也可以独立运行用于测试/接口调试，但需提供 `TQ_SESSION_TOKEN`、`TQ_DATA_DIR` 等环境变量。
 
-### 6.3 前端
+### 6.3 桌面壳与前端
 
 ```bash
-cd frontend
-npm install
-npm run dev        # Electron 开发启动（内部拉起后端 sidecar）
-npm run lint
+# Tauri 2 桌面壳
+cd desktop && npm install && npm run dev
+
+# 前端检查（渲染端）
+cd frontend && npm install && npm run lint && npm test
 ```
 
 ### 6.4 测试
@@ -282,15 +287,21 @@ npm run lint
 # 后端
 cd backend && uv run pytest
 
-# 跨系统 E2E（Playwright）
-cd test && python -m pytest e2e
+# Rust
+cd desktop/src-tauri && cargo test && cargo clippy --all-targets
+
+# Tauri 打包产物冒烟（先 build:smoke，再运行脚本）
+cd desktop && npm run build:smoke
+node test/integration/tauri_packaged_smoke.js --exe desktop/src-tauri/target/release/tokenquota.exe
 ```
 
-### 6.5 打包（后续补充脚本）
+### 6.5 打包
 
-- 后端：PyInstaller 打包为 `tokenquota-backend.exe`；
-- 前端：electron-builder 打包 NSIS/便携版，将后端可执行文件放入 `resources/backend/`；
-- 打包前必须跑通全部测试与 `npm run lint` / `uv run ruff check` / `uv run mypy`。
+- 后端：PyInstaller 打包为 `tokenquota-backend.exe`（版本资源由 `backend/packaging/version_info.txt` 控制）；
+- 桌面壳：`scripts/package.ps1` 调用 Tauri（`scripts/package-tauri.ps1`）生成 NSIS 安装包（`release/TokenQuota-<ver>-x64-setup.exe`）与便携 ZIP（`release/TokenQuota-<ver>-x64-portable.zip`）；
+- Tauri 安装包使用自定义可移植 `desktop/src-tauri/nsis/installer.nsi`（默认安装目录 `%LOCALAPPDATA%\Programs\TokenQuota`）与 `installer-hooks.nsh`（清理旧 Electron 文件/注册表残留）；生产构建固定真实后端与 `%LOCALAPPDATA%\TokenQuota`，忽略测试环境变量；
+- 冒烟：`cd desktop && npm run build:smoke` 后运行 `node test/integration/tauri_packaged_smoke.js --exe desktop/src-tauri/target/release/tokenquota.exe`（`smoke-cdp` 仅测试构建启用，生产构建不含调试端口）；冒烟后重新执行 `scripts/package-tauri.ps1 -SkipBackend -SkipTests` 生成正式构建；
+- 打包前必须跑通全部测试与 `npm run lint` / `uv run ruff check` / `uv run mypy` / `cargo test`。
 
 ---
 
@@ -300,7 +311,7 @@ cd test && python -m pytest e2e
 
 - 基础路径：`/api/v1`；健康检查：`GET /api/health`（同样要求 Bearer token）。
 - 仅监听 `127.0.0.1`；不暴露到局域网。
-- 所有请求需携带：`Authorization: Bearer <session_token>`；token 由 Electron 每次启动随机生成，不落盘、不写日志。
+- 所有请求需携带：`Authorization: Bearer <session_token>`；token 由桌面壳每次启动随机生成，不落盘、不写日志。
 - 请求/响应 JSON 字段统一 **snake_case**；前端在 `api.js` 映射为 camelCase。
 - 时间统一 UTC ISO 8601（如 `2026-12-15T02:30:00Z`）；展示层转本地时区。
 - 金额统一为十进制字符串（如 `"110.00"`），禁止二进制浮点参与传输/计算。
@@ -363,22 +374,22 @@ cd test && python -m pytest e2e
 | 设置 | `GET /api/v1/settings` | 读取全部设置 |
 | 设置 | `PATCH /api/v1/settings` | 修改设置（校验并即时生效） |
 | 设置 | `POST /api/v1/settings/reset` | 恢复默认设置（不动账号与历史） |
-| 系统 | `GET /api/v1/system/paths` | 数据目录、日志目录、备份目录；打开目录由 Electron 主进程 `shell.openPath` 完成 |
+| 系统 | `GET /api/v1/system/paths` | 数据目录、日志目录、备份目录；打开目录由桌面壳 `shell` 命令完成 |
 | 数据 | `POST /api/v1/data/clear` | 清除本地数据（两步确认由前端完成；后端清理并返回需重启） |
 | 诊断 | `POST /api/v1/diagnostics/export` | 导出诊断包到指定路径 |
-| 诊断 | `POST /api/v1/internal/logs` | Electron 主进程转发关键日志（内部） |
+| 诊断 | `POST /api/v1/internal/logs` | 桌面壳转发关键日志（内部） |
 | 事件 | `GET /api/v1/events` | SSE：刷新进度、刷新结果、账号状态、通知等 |
 
 > 端点命名与字段以接口文档定稿为准；修改接口时必须同步 `开发文档/接口文档.md` 和前端 `api.js`。
-> 「打开数据目录 / 打开日志目录 / 选择诊断包保存路径」由 Electron 主进程负责（后端只返回路径），不通过后端执行文件管理器操作。
+> 「打开数据目录 / 打开日志目录 / 选择诊断包保存路径」由桌面壳负责（后端只返回路径），不通过后端执行文件管理器操作。
 
 ### 7.4 SSE 事件
 
 - `GET /api/v1/events`，`Content-Type: text/event-stream`；经 `Authorization: Bearer` 认证。
 - 事件数据格式：`{ "event": "refresh_progress", "data": { ... }, "ts": "ISO-8601" }`。
 - 至少包含：`refresh_progress`、`refresh_result`、`account_updated`、`notification`、`settings_updated`。
-- 渲染进程不直接创建 `EventSource`；由 Electron 主进程消费后通过 IPC `tq:event` 转发（避免 token 暴露、便于通知）。
-- SSE 断线重连由主进程负责（指数退避）；重连后调用状态接口补齐。
+- 渲染进程不直接创建 `EventSource`；由 Rust 桌面壳消费后通过 `tq:event` 事件转发（避免 token 暴露、便于通知）。
+- SSE 断线重连由桌面壳负责（指数退避）；重连后调用状态接口补齐。
 
 ---
 
@@ -433,21 +444,20 @@ cd test && python -m pytest e2e
 
 ### 9.1 结构与状态
 
-- `frontend/src/index.html` 是主窗口入口；`frontend/src/floating.html` 是悬浮窗入口。
+- `frontend/src/index.html` 是主窗口入口；悬浮窗由 Rust 原生 Win32 窗口绘制（不再有 `floating.html`）。
 - 原生 ES 模块按职责拆分：`api.js`（唯一后端边界）、`store.js`（状态 + 订阅）、`views/`、`components/`、`utils/`。
 - 视图渲染函数保持纯函数倾向：输入状态 → 输出 DOM；事件委托绑定在根容器，避免重复绑定。
 - 状态变化后按需局部更新；刷新进度/结果通过 `window.tqDesktop.events` 增量更新，不整页刷新。
 - 不把业务规则写死在 DOM 处理函数中；复用后端返回的状态/错误提示/汇总数据。
 - 原型中的 mock 数据与演示控制（「演示」面板、localStorage 持久化）**不得进入生产前端**；生产数据全部来自后端 API。
 
-### 9.2 Electron 安全
+### 9.2 Tauri / 渲染端安全
 
-- `webPreferences`：`contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`、`preload` 指向 `electron/preload.js`。
-- 渲染进程无 Node 权限、无直接文件/网络访问；CSP 至少：
-  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'`
-- `will-navigate` 与 `setWindowOpenHandler` 拒绝外部导航/新窗口；不加载远程页面。
-- IPC 通道白名单 + 参数校验；不把 token、文件系统路径执行能力暴露给未授权通道。
-- 生产构建关闭 DevTools；开发环境可开启。
+- 仅加载本地打包资源；拒绝外部导航与新窗口；不加载远程页面。
+- 渲染进程无 Node/文件系统权限、无直接网络访问；CSP 至少：
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost`
+- Tauri capability 仅开放 `main` 窗口的 `core:default`；command 白名单与参数/路径校验；不把 token、任意文件/命令执行能力暴露给渲染进程。
+- 生产构建不启用 CDP 调试端口（`smoke-cdp` feature 默认关闭）。
 
 ### 9.3 CSS / BEM
 
@@ -472,7 +482,7 @@ cd test && python -m pytest e2e
 
 ### 9.5 主题
 
-- 主题设置：`system` / `dark` / `light`，默认 `system`；渲染层通过 `data-theme` 与 CSS 变量切换；跟随系统时监听 `prefers-color-scheme`（或 Electron `nativeTheme`）。
+- 主题设置：`system` / `dark` / `light`，默认 `system`；渲染层通过 `data-theme` 与 CSS 变量切换；跟随系统时由桌面壳监听系统主题变化并通知渲染层与原生悬浮窗。
 - 主题设置持久化在后端设置中；切换立即生效，主界面、图表、悬浮窗同步。
 
 ---
@@ -521,7 +531,7 @@ cd test && python -m pytest e2e
 - 冷却：同账号同类型 24 小时；低余额按账号+币种；状态/冷却持久化；重启不重置。
 - 每轮最多 3 条；超过合并为 1 条汇总；同账号多类型按优先级「凭证异常 > 余额不足 > 查询失败 > 低余额」只发一条。
 - 手动刷新不发系统通知；应用未运行不发；通知正文不含完整/部分 API Key、Authorization、原始响应、原始错误码。
-- 后端通过 SSE 发 `notification` 事件；Electron 主进程负责展示 Windows Toast 与点击跳转。
+- 后端通过 SSE 发 `notification` 事件；Tauri 桌面壳负责展示 Windows Toast 与点击跳转。
 
 ### 10.6 安全与日志（M8）
 
@@ -553,7 +563,7 @@ cd test && python -m pytest e2e
 - 2 空格缩进；单引号；分号；多行对象/数组尾逗号；模板字符串用于文本拼接，但插入用户数据前必须转义。
 - 优先 `textContent` / DOM API；`innerHTML` 仅用于受控静态模板，禁止拼接未转义的用户输入/接口文本。
 - 事件委托 + `data-*` 属性；避免内联 `onclick`。
-- 所有后端访问集中在 `src/js/api.js`；所有 Electron IPC 访问集中在 `src/js/desktop.js` / `api.js`。
+- 所有后端访问集中在 `src/js/api.js`；所有桌面桥接访问集中在 `src/js/tauri-bridge.js` 与 `src/js/desktop.js` / `api.js`。
 - 不把业务错误码硬编码在多个视图；统一从 `errorCodes.js` 或后端 `message` 处理。
 - 工具：ESLint（`npm run lint`）；格式保持与现有代码一致。
 
@@ -581,9 +591,9 @@ cd test && python -m pytest e2e
 2. **本地服务**
    - 后端只绑定 `127.0.0.1`；每次启动随机端口 + 随机会话 token；token 仅通过环境变量传递，不落盘、不进渲染进程。
    - 不使用 CORS 通配；渲染进程通过 IPC 访问后端，不直接联网。
-3. **Electron**
-   - 开启 `contextIsolation`、`sandbox`；关闭 `nodeIntegration`；拒绝远程导航与新窗口；生产关闭 DevTools。
-   - IPC 通道白名单、参数校验；不暴露任意文件/命令执行能力。
+3. **桌面壳**
+   - Tauri capability 最小化；拒绝远程导航与新窗口；生产关闭 CDP 调试端口。
+   - command 白名单、参数校验；不暴露任意文件/命令执行能力。
 4. **数据**
    - 数据只保存在本机 `%LOCALAPPDATA%\TokenQuota\`；不上传、不遥测。
    - 诊断包不含账号、余额、Key、数据库文件；导出前可脱敏用户目录路径。
@@ -601,8 +611,10 @@ cd test && python -m pytest e2e
 |---|---|---|---|
 | 后端单测 | `backend/tests/` | pytest | 适配器映射/错误归一、调度、通知规则、DPAPI 抽象、保留清理、迁移/备份 |
 | 后端接口测试 | `backend/tests/api/` | pytest + httpx/TestClient | 统一包裹、HTTP 状态、认证、CRUD、设置、刷新、清除数据 |
-| 前端/E2E | `test/e2e/` | Playwright | 主流程、弹窗、设置、悬浮窗、主题、1024/1280、刷新结果 |
-| 手工验收 | — | — | Windows 托盘/通知/开机自启/多显示器/休眠唤醒/真实 DeepSeek（可选） |
+| 前端单元 | `frontend/tests/` | node:test | 桥接、API、存储、路由、金额/配额/时间工具 |
+| Rust 单元 | `desktop/src-tauri/src/` | cargo test | 窗口/悬浮窗边界、格式化、日志脱敏与缓冲 |
+| 打包产物冒烟 | `test/integration/tauri_packaged_smoke.js` | Node + WebView2 CDP | 生产包桥接/安全/数据隔离/日志/诊断/主流程 |
+| 手工验收 | — | — | Windows 托盘/通知/开机自启/多显示器/休眠唤醒/真实平台 Key（可选） |
 
 ### 13.2 测试要求
 
@@ -621,7 +633,7 @@ cd test && python -m pytest e2e
 
 - 以 `需求文档/user-stories.md` 的 45 条故事与 M1–M9 的验收标准（AC）为准；
 - 每条实现至少能对应到一个 US/AC；新增行为需补充测试与文档。
-- 交付前运行：`uv run ruff check .`、`uv run mypy app`、`uv run pytest`、`npm run lint`（若配置）、E2E 冒烟。
+- 交付前运行：`uv run ruff check .`、`uv run mypy app`、`uv run pytest`、前端 `npm run lint`/`npm test`、`cargo test`/`cargo clippy --all-targets`、Tauri 打包冒烟。
 
 ---
 
@@ -677,7 +689,7 @@ cd test && python -m pytest e2e
 1. 后端 `app_settings` 增加键与默认值/校验；
 2. `settings` schema/service 支持读取与 PATCH；
 3. 设置页对应分区增加控件，使用 BEM 组件；
-4. 若涉及 Electron 行为（托盘/窗口/自启/主题），在 `frontend/electron/` 监听变更并应用；
+4. 若涉及桌面行为（托盘/窗口/自启/主题/悬浮窗/关闭），在 `desktop/src-tauri/src/`（`windows.rs`/`native_floating.rs`/`system.rs` 等）监听变更并应用；
 5. 更新需求/接口文档中设置说明（如需要）。
 
 ### 16.3 新增数据库迁移
@@ -697,10 +709,11 @@ cd test && python -m pytest e2e
 
 ### 16.5 排查问题
 
-- 后端：先看 `%LOCALAPPDATA%\TokenQuota\logs\`，再检查 `/api/health`、数据库完整性/迁移日志；
-- 前端：使用开发模式 DevTools；检查 IPC 错误与后端 envelope 的 `code/message`；
-- 通知不显示：检查 Windows 通知权限、勿扰模式、AppUserModelID/开始菜单快捷方式；
-- 悬浮窗异常：检查显示账户规则（可用+有快照+创建时间）、位置越界回退、窗口状态持久化；
+- 后端/桌面日志：先看 `%LOCALAPPDATA%\TokenQuota\logs\`（Tauri 桌面日志经 `/api/v1/internal/logs` 进入后端日志；panic 兜底 `logs/desktop-panic.log`）；再检查 `/api/health`、数据库完整性/迁移日志；
+- 前端：Tauri 使用 WebView2 DevTools（debug 构建 9222）；检查桥接 `window.tqDesktop`、IPC 错误与后端 envelope 的 `code/message`；
+- 通知不显示/点击无效：检查 Windows 通知权限、勿扰模式、安装版开始菜单快捷方式 AUMID（`com.tokenquota.desktop`）；Tauri 首版仅应用运行中点击 Toast 可跳转；
+- 悬浮窗异常：检查显示账户规则（可用+有快照+创建时间）、位置越界回退、`GetDpiForMonitor` 缩放与运行中 DPI 切换/关闭行为；
+- 升级/安装：旧 Electron 0.2.0 安装包由 Tauri 安装器的 `installer-hooks.nsh` 清理旧文件与旧 GUID 注册表键；卸载默认保留 `%LOCALAPPDATA%\TokenQuota`；
 - 代理问题：确认 Windows 系统代理配置；后端不提供应用内自定义代理。
 
 ---
@@ -725,7 +738,7 @@ cd test && python -m pytest e2e
 - 禁止使用二进制浮点存储/计算金额；禁止在前端绕过 API 边界直接访问文件/数据库。
 - 禁止后端监听 `0.0.0.0` 或暴露到局域网；禁止把 session token 写入日志、持久化或渲染进程。
 - 禁止在 `innerHTML` 中拼接未转义的用户输入/接口文本。
-- 禁止在 Electron 中开启 `nodeIntegration`、关闭 `contextIsolation` 或加载远程页面。
+- 禁止在桌面壳中加载远程页面、放宽 capability/command 白名单或向生产构建启用 CDP 调试端口。
 - 禁止在 WAL 并发写入时直接复制 SQLite 主库作为备份。
 - 禁止在测试中使用真实 API Key 或写入真实用户数据目录。
 - 禁止提交 `.venv/`、`node_modules/`、数据库、日志、备份、诊断包、真实密钥。
@@ -743,8 +756,11 @@ cd test && python -m pytest e2e
 日志:          %LOCALAPPDATA%\TokenQuota\logs\
 后端开发:      cd backend && uv sync && uv run pytest
 后端单独运行:  cd backend && uv run uvicorn app.main:app --host 127.0.0.1 --port 8765
-前端开发:      cd frontend && npm install && npm run dev
-E2E:           cd test && python -m pytest e2e
+桌面壳开发:    cd desktop && npm install && npm run dev   # Tauri 2
+前端测试:      cd frontend && npm run lint && npm test
+Rust 测试:     cd desktop/src-tauri && cargo test && cargo clippy --all-targets
+打包:          .\scripts\package.ps1   # Tauri（NSIS + 便携 ZIP）
+打包冒烟:      cd desktop && npm run build:smoke，再运行 test/integration/tauri_packaged_smoke.js
 需求基线:      需求文档/user-stories.md + 需求文档/M1–M9 模块需求
 UI 规格:       原型图/TokenQuota 桌面端 UI 设计规格说明书.md (V1.3)
 原型参考:      原型图/prototype/

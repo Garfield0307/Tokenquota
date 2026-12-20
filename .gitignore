@@ -12,12 +12,20 @@ backend/test-results/
 .coverage
 htmlcov/
 
-# Node / Electron / frontend
+# Node / frontend checks
 node_modules/
 frontend/dist/
 frontend/out/
 frontend/release/
 TESTSETUP/
+
+# Tauri desktop
+desktop/node_modules/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/src-tauri/resources/backend/
+.devdata/
+/release/
 
 # TokenQuota runtime data
 *.db
@@ -35,10 +43,7 @@ diagnostics*.zip
 *.pem
 *.key
 credentials.json
-
-# Test artifacts
-test/e2e/test-results/
-test/e2e/playwright-report/
+github-recovery-codes.txt
 
 # IDE / OS
 .idea/

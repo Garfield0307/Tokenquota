@@ -31,6 +31,23 @@ if (frontendVersion !== initVersion) {
   problems.push(`frontend/package.json (${frontendVersion}) 与 backend/app/__init__.py (${initVersion}) 不一致`);
 }
 
+const desktopPackage = JSON.parse(read('desktop/package.json'));
+const desktopVersion = String(desktopPackage.version || '').trim();
+if (desktopVersion !== frontendVersion) {
+  problems.push(`desktop/package.json (${desktopVersion || '(空)'}) 与 frontend/package.json (${frontendVersion}) 不一致`);
+}
+const tauriConfig = JSON.parse(read('desktop/src-tauri/tauri.conf.json'));
+const tauriVersion = String(tauriConfig.version || '').trim();
+if (tauriVersion !== frontendVersion) {
+  problems.push(`desktop/src-tauri/tauri.conf.json (${tauriVersion || '(空)'}) 与 frontend/package.json (${frontendVersion}) 不一致`);
+}
+const cargoToml = read('desktop/src-tauri/Cargo.toml');
+const cargoPackage = cargoToml.match(/^\[package\][\s\S]*?^version\s*=\s*"([^"]+)"/m);
+const cargoVersion = cargoPackage ? cargoPackage[1] : '';
+if (cargoVersion !== frontendVersion) {
+  problems.push(`desktop/src-tauri/Cargo.toml (${cargoVersion || '(空)'}) 与 frontend/package.json (${frontendVersion}) 不一致`);
+}
+
 const versionInfo = read('backend/packaging/version_info.txt');
 const [major, minor, patch] = frontendVersion.split('.').map((part) => Number(part));
 const tuplePattern = `\\(\\s*${major}\\s*,\\s*${minor}\\s*,\\s*${patch}\\s*,\\s*0\\s*\\)`;

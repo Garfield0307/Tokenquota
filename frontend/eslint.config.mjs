@@ -34,7 +34,7 @@ export default [
     ignores: ['node_modules/**', 'dist/**', 'out/**', 'release/**'],
   },
   {
-    files: ['electron/**/*.js', 'tests/**/*.js'],
+    files: ['tests/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',

@@ -40,7 +40,7 @@ async function waitForTarget(port, predicate, timeoutMs = 20000) {
     }
     await sleep(200);
   }
-  throw new Error(`等待 Electron 页面超时: ${lastError ? lastError.message : '未找到目标'}`);
+  throw new Error(`等待调试页面超时: ${lastError ? lastError.message : '未找到目标'}`);
 }
 
 async function connectTarget(port, predicate, timeoutMs = 20000) {

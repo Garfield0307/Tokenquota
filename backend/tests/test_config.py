@@ -45,7 +45,7 @@ def test_from_env_production_uses_localappdata(
     config = AppConfig.from_env()
 
     assert config.data_dir == tmp_path / "TokenQuota"
-    assert config.app_version == "0.2.0"
+    assert config.app_version == "0.3.0"
 
 
 def test_test_mode_requires_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
